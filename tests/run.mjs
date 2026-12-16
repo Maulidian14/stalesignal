@@ -3,9 +3,9 @@
 import { register } from "node:module";
 register(new URL("./hooks.mjs", import.meta.url));
 
-const { findStaleIssues, explainStall, staleTeamDigest } = await import(
-  new URL("../src/index.js", import.meta.url).href
-);
+const { findStaleIssues, explainStall, staleTeamDigest, nudgeStaleIssue, getProjectStaleData } =
+  await import(new URL("../src/index.js", import.meta.url).href);
+const { __jiraCalls, __twgControl } = await import(new URL("./mock-forge-api.mjs", import.meta.url).href);
 
 let failures = 0;
 const check = (label, cond, extra) => {
@@ -47,6 +47,62 @@ const wrongTeam = await staleTeamDigest({ team: "Nope", context: { accountId: "u
 check("digest: unknown team lists user's teams", !!wrongTeam.error && wrongTeam.error.includes("Platform"));
 const noAsker = await staleTeamDigest({ team: "Platform", context: {} });
 check("digest: no asker gives plain error", !!noAsker.error);
+
+// --- Action 4: nudge (write, confirmation mandatory) ---
+const commentPosts = () => __jiraCalls.filter((c) => c.method === "POST" && c.path.includes("/comment"));
+const beforeNudge = commentPosts().length;
+const unconfirmed = await nudgeStaleIssue({ issueKey: "PROJ-12" });
+check("nudge: without confirm refused", unconfirmed.nudged === false && unconfirmed.requiresConfirmation === true);
+const falseConfirm = await nudgeStaleIssue({ issueKey: "PROJ-12", confirm: false });
+check("nudge: confirm=false refused", falseConfirm.nudged === false);
+const stringConfirm = await nudgeStaleIssue({ issueKey: "PROJ-12", confirm: "true" });
+check("nudge: confirm='true' (string) refused", stringConfirm.nudged === false);
+check("nudge: refused nudges write nothing", commentPosts().length === beforeNudge);
+const nudged = await nudgeStaleIssue({ issueKey: "PROJ-12", confirm: true });
+check("nudge: confirm=true posts comment", nudged.nudged === true && nudged.commentId === "10099", nudged.message);
+check("nudge: exactly one comment POST", commentPosts().length === beforeNudge + 1);
+const nudgeBody = JSON.parse(commentPosts().at(-1).body);
+const nudgeText = JSON.stringify(nudgeBody);
+check("nudge: comment mentions assignee accountId", nudgeText.includes('"type":"mention"') && nudgeText.includes("acc-1"));
+check("nudge: comment states days idle", nudgeText.includes("20 day(s)"));
+const nudgeMissing = await nudgeStaleIssue({ issueKey: "NOPE-1", confirm: true });
+check("nudge: missing item plain error, no write", nudgeMissing.nudged === false && commentPosts().length === beforeNudge + 1);
+
+// --- Teamwork Graph FieldUndefined (demo-video failure) handled cleanly ---
+__twgControl.failOps = new Set(["stalesignal_itemComments", "stalesignal_itemGoals", "stalesignal_userTeams"]);
+const explainedDegraded = await explainStall({ issueKey: "PROJ-12", context: { cloudId: "cloud-1" } });
+const degradedText = JSON.stringify(explainedDegraded);
+check("twg-down explain: no raw ValidationError/FieldUndefined in output", !/ValidationError|FieldUndefined/.test(degradedText));
+const degradedCodes = (explainedDegraded.reasons || []).map((r) => r.code);
+check("twg-down explain: no false silent/no-goal reasons", !degradedCodes.includes("silent") && !degradedCodes.includes("no-goal"));
+check("twg-down explain: comments/goals unknown (null), not empty", explainedDegraded.commentersLast90Days === null && explainedDegraded.goals === null);
+check("twg-down explain: honest notes present", explainedDegraded.notes.some((n) => n.includes("could not be read")));
+check("twg-down explain: Jira-side verdict still works", explainedDegraded.verdict?.includes("PROJ-9"), explainedDegraded.verdict);
+const digestDegraded = await staleTeamDigest({ daysStale: 14, context: { accountId: "user-1" } });
+check("twg-down digest: unreadable teams, not 'no team'", !!digestDegraded.error && digestDegraded.error.includes("could not be read") && !/ValidationError|FieldUndefined/.test(JSON.stringify(digestDegraded)));
+__twgControl.failOps = new Set();
+
+// --- Project page data ---
+const projectData = await getProjectStaleData({ projectKey: "PROJ", daysStale: 14, context: { cloudId: "cloud-1" } });
+check("project: 2 stale items", projectData.items?.length === 2);
+check("project: item has days idle + reasons", projectData.items?.[0]?.daysSinceUpdate === 20 && projectData.items[0].reasons.length > 0);
+check("project: unassigned item flagged no-assignee", projectData.items?.[1]?.reasons.some((r) => r.code === "no-assignee"));
+check("project: per-member summary", projectData.members?.length === 2 && projectData.members.some((m) => m.name === "Unassigned" && m.staleCount === 1));
+const projectNoKey = await getProjectStaleData({ daysStale: 14, context: {} });
+check("project: missing project key plain error", !!projectNoKey.error);
+
+// --- Project page resolver wiring ---
+const { handler } = await import(new URL("../src/resolvers.js", import.meta.url).href);
+const viaResolver = await handler({
+  call: { functionKey: "getProjectStale", payload: { daysStale: 14 } },
+  context: { cloudId: "cloud-1", accountId: "user-1", extension: { project: { key: "PROJ" } } },
+});
+check("resolver: getProjectStale reads project from context", viaResolver.project === "PROJ" && viaResolver.items.length === 2);
+const resolverRefused = await handler({
+  call: { functionKey: "nudgeStaleIssue", payload: { issueKey: "PROJ-12" } },
+  context: { cloudId: "cloud-1" },
+});
+check("resolver: nudge without confirm refused", resolverRefused.nudged === false && resolverRefused.requiresConfirmation === true);
 
 console.log(failures === 0 ? "\nALL SMOKE TESTS PASSED" : `\n${failures} TEST(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

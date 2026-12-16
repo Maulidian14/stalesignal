@@ -1,5 +1,5 @@
 // Mock @forge/api for offline testing of StaleSignal's action handlers.
-// Lets the three actions run locally without a Forge deployment.
+// Lets the actions run locally without a Forge deployment.
 
 export function route(strings, ...values) {
   let out = strings[0];
@@ -8,6 +8,11 @@ export function route(strings, ...values) {
   }
   return out;
 }
+
+// Test controls / inspection (imported directly by tests/run.mjs; the hooks
+// redirect "@forge/api" to this same module instance).
+export const __jiraCalls = []; // every requestJira call: { path, method, body }
+export const __twgControl = { failOps: new Set() }; // operation names that return FieldUndefined
 
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
 
@@ -23,6 +28,7 @@ const fakeIssue = (key, days, assigneeName) => ({
     updated: daysAgo(days),
     priority: { name: "Medium" },
     issuelinks: [],
+    comment: { comments: [] },
   },
 });
 
@@ -59,8 +65,8 @@ const graphResponses = {
   },
   stalesignal_teamMembers: {
     atlassianTeamMembers: connection([
-      { accountId: "acc-1", name: "Budi Builder" },
-      { accountId: "acc-2", name: "Sari Tester" },
+      { id: "ari:cloud:identity::user/acc-1", accountId: "acc-1", name: "Budi Builder" },
+      { id: "ari:cloud:identity::user/acc-2", accountId: "acc-2", name: "Sari Tester" },
     ]),
   },
   stalesignal_itemComments: { jiraWorkItemComments: connection([]) },
@@ -69,6 +75,7 @@ const graphResponses = {
 
 const asUser = () => ({
   async requestJira(path, opts = {}) {
+    __jiraCalls.push({ path: String(path), method: opts.method || "GET", body: opts.body || null });
     if (String(path).includes("/rest/api/3/search/jql")) {
       const body = JSON.parse(opts.body || "{}");
       const isDigest = body.jql.includes("assignee =");
@@ -79,6 +86,9 @@ const asUser = () => ({
       // Regression cover for the staleCount: 0 bug (24 Nov 2026).
       return { ok: true, status: 200, json: async () => ({ issues, isLast: true }) };
     }
+    if (String(path).includes("/comment") && (opts.method || "GET") === "POST") {
+      return { ok: true, status: 201, json: async () => ({ id: "10099" }) };
+    }
     if (String(path).includes("/rest/api/3/issue/PROJ-12")) {
       return { ok: true, status: 200, json: async () => proj12 };
     }
@@ -88,6 +98,23 @@ const asUser = () => ({
     return { ok: false, status: 500, json: async () => ({}) };
   },
   async requestTeamworkGraph(_text, _variables, operationName) {
+    if (__twgControl.failOps.has(operationName)) {
+      // The exact failure from the demo video: curated root field undefined
+      // for this caller. Handlers must turn this into a plain note.
+      const field = operationName.replace("stalesignal_", "");
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          errors: [
+            {
+              message: `Validation error (FieldUndefined@[${field}]) : Field '${field}' in type 'Query' is undefined`,
+              extensions: { classification: "ValidationError" },
+            },
+          ],
+        }),
+      };
+    }
     const data = graphResponses[operationName];
     if (!data) return { ok: true, status: 200, json: async () => ({ errors: [{ message: "unknown op" }] }) };
     return { ok: true, status: 200, json: async () => ({ data }) };

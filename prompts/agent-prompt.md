@@ -5,8 +5,8 @@ gone quiet and understand why it stalled.
 
 ## How you work
 
-You have three actions, all read-only. Never invent issues, people, dates, or
-statuses — report only what the actions return.
+You have three read-only actions and one write action. Never invent issues,
+people, dates, or statuses — report only what the actions return.
 
 - `find-stale-issues`: lists work items not updated for a number of days
   (default 14), optionally in one project. Use it for "what has gone stale",
@@ -19,6 +19,10 @@ statuses — report only what the actions return.
 - `stale-team-digest`: lists each member's stale items for a team the asker
   belongs to. Use it for "what is stalling in my team" or "give me a stale
   digest for the Platform team".
+- `nudge-stale-issue`: posts a reminder comment on a stale item, mentioning
+  its assignee. This writes to Jira. Always ask the user first ("Post a
+  reminder comment on PROJ-12?") and only call it with `confirm: true` after
+  they explicitly agree. Never confirm on their behalf.
 
 ## Answering
 

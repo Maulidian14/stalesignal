@@ -9,10 +9,12 @@ modules:
         - What work has gone stale in my project?
         - Why has this work item stalled?
         - Give me a stale-work digest for my team
+        - Nudge the owner of a stale work item
       actions:
         - find-stale-issues
         - explain-stall
         - stale-team-digest
+        - nudge-stale-issue
 
   rovo:mcp:
     - key: stalesignal-mcp
@@ -21,6 +23,15 @@ modules:
         - find-stale-issues
         - explain-stall
         - stale-team-digest
+        - nudge-stale-issue
+
+  jira:projectPage:
+    - key: stalesignal-project-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: StaleSignal
 
   action:
     - key: find-stale-issues
@@ -86,6 +97,36 @@ modules:
           required: false
           description: Minimum days since the last update. Default 14.
 
+    - key: nudge-stale-issue
+      name: Nudge a stale item's owner
+      function: nudgeStaleIssue
+      actionVerb: CREATE
+      description: |
+        Posts a reminder comment on a stale Jira work item, mentioning its
+        assignee. This writes to Jira, so it only runs with explicit user
+        confirmation: ask the user first, and only call it with confirm=true
+        after they agree. Without confirm=true it refuses and writes nothing.
+        Use it for "nudge PROJ-12" or "remind the owner of this stale item".
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key to nudge, for example PROJ-12.
+        confirm:
+          title: Confirmed by the user
+          type: boolean
+          required: true
+          description: Must be true, and only after the user explicitly agreed
+            to post a public reminder comment on the item. Never set this
+            without asking.
+        message:
+          title: Custom reminder text
+          type: string
+          required: false
+          description: Optional custom comment text. Leave empty for the
+            default StaleSignal reminder.
+
   function:
     - key: findStaleIssues
       handler: index.findStaleIssues
@@ -93,14 +134,21 @@ modules:
       handler: index.explainStall
     - key: staleTeamDigest
       handler: index.staleTeamDigest
+    - key: nudgeStaleIssue
+      handler: index.nudgeStaleIssue
+    - key: resolver
+      handler: resolvers.handler
 
 resources:
   - key: agent-prompt
     path: prompts
+  - key: main
+    path: src/frontend/index.jsx
 
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
     - read:jira-user
     - read:graph:issue:jira
     - read:graph:issue-comment:jira
