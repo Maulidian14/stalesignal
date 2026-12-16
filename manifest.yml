@@ -102,11 +102,9 @@ modules:
       function: nudgeStaleIssue
       actionVerb: CREATE
       description: |
-        Posts a reminder comment on a stale Jira work item, mentioning its
-        assignee. This writes to Jira, so it only runs with explicit user
-        confirmation: ask the user first, and only call it with confirm=true
-        after they agree. Without confirm=true it refuses and writes nothing.
-        Use it for "nudge PROJ-12" or "remind the owner of this stale item".
+        Posts a reminder comment on a stale Jira work item mentioning its assignee.
+        Writes to Jira: ask for explicit user confirmation first and only call with
+        confirm=true after approval, else it refuses. Use for "nudge PROJ-12".
       inputs:
         issueKey:
           title: Work item key
