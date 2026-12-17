@@ -93,6 +93,16 @@ work, and suggested next steps. Asked "Why has CLSD-4 stalled?", Teamwork
 Graph signals showed the assignee spread across 8 teams, no comments in 90
 days, no linked goal, and 1,373 days without an update.
 
+## Live Project Page + Nudge evidence (17 Dec 2026)
+
+On one-atlas-rlej.atlassian.net (CLSD project), the StaleSignal Project Page
+rendered cleanly: threshold filter 1/7/14/30 days, 5 stale tickets at 1,373
+days idle, stall reasons, Nudge buttons, and a "Stale work by member"
+summary. Clicking Nudge on CLSD-4 opened a confirmation modal ("Nothing is
+sent until you confirm."). After confirming "Post reminder comment", a
+success banner appeared and the comment landed on CLSD-4 with the assignee
+rendered as a real Jira mention.
+
 ## Prize categories (Codegeist 2026)
 
 - **Main category:** Apps for Software Teams
