@@ -84,6 +84,15 @@ agents**, and search for **StaleSignal**.
 To use it over MCP, connect any MCP client to the app's MCP endpoint (the
 `rovo:mcp` module) and read `skill.md` for tool descriptions.
 
+## Live Rovo evidence (17 Dec 2026)
+
+StaleSignal was tested live in Rovo Chat on a Jira Service Desk project
+(Commercial Legal Service Desk, CLSD). Asked "What work has gone stale in my
+project?", it listed the stale tickets, separated assigned from unassigned
+work, and suggested next steps. Asked "Why has CLSD-4 stalled?", Teamwork
+Graph signals showed the assignee spread across 8 teams, no comments in 90
+days, no linked goal, and 1,373 days without an update.
+
 ## Prize categories (Codegeist 2026)
 
 - **Main category:** Apps for Software Teams
