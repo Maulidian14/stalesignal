@@ -66,7 +66,7 @@ Install StaleSignal on a Jira Cloud site you administer:
 [Install StaleSignal for Jira](https://developer.atlassian.com/console/install/31c8f8ae-03d1-4af1-88c7-df4c389c2451?signature=AYABeEewkCny1jlDW335P%2FtbApEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBuSaDCo7msreL7NAD3aPVEQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAAgcHEijxWFyUf1GgIBEIA7oPnSeDKuxlfJzrhKmKNNCU1pxHkIzw%2FFl7UmoeJgpgT8aBVZrg7RUS68lCI02In%2FYdDQJCGVRonqdrQAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHH4EGTAWC6bKgwcC7rR8nJAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMaobHA4B7SY9KfzE4AgEQgDuZ4oibG8PQlVqlojKmpxiuHb9puMW9CVD6SCLrhA1dmHW3kx3evzskgL7RbmqvVXGg4bCwux67peNw8wAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZsoMqfOIckrWkBloTK33zIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwQgQWl03Tk6oy%2BwQMCARCAOwlIVD3S9IplIHeFBaIvhW7q6QMU1W9%2B1Qkld08qEjCi8TyBzMB%2FcmJBnHjl0pdZraCiWLiEF8iPbK9gAgAAAAAMAAAQAAAAAAAAAAAAAAAAADUBw46NgcLq9tINGTX6WLL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKNP9y%2BnH59vFeNHzldmdZAoKbD2wayzwA%2Bc9KflRDFGFr%2BUmh1itQdPtPZlvk1RoCYiSHR9heLYLFC4%2BOJVgnBrYQ%3D&product=jira)
 
 Requires a Jira Cloud site with Rovo active (paid seat) and an org admin to
-approve the read-only Teamwork Graph scopes at install time. Rovo does not
+approve the Teamwork Graph and write:jira-work scopes at install time. Rovo does not
 appear on Jira trial seats.
 
 For local development:
@@ -83,6 +83,8 @@ agents**, and search for **StaleSignal**.
 
 To use it over MCP, connect any MCP client to the app's MCP endpoint (the
 `rovo:mcp` module) and read `skill.md` for tool descriptions.
+
+Production v3.1.0 deployed 17 Dec 2026; the installation link above installs the latest production version.
 
 ## Live Rovo evidence (17 Dec 2026)
 
